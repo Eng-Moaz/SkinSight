@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SkinSight Walkthrough</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&amp;family=Manrope:wght@600;700;800&amp;display=swap">
+<style>
+/* Layout: a fixed 1920x1080 stage scaled to the window; diagrams use absolute coordinates. */
+:root {
+  color-scheme: dark;
+  --bg:#0f1424; --surface:#192037; --line:#35405f; --wire:#566389;
+  --ink:#eef1fb; --muted:#b3bcd8; --accent:#8c9cf5; --accent-bg:#252f5c;
+  --green:#6fd0a4; --green-bg:#143129; --gold:#e8b866; --gold-bg:#2d2616; --red:#ee8f95; --red-bg:#351c27;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+html, body { width:100%; height:100%; overflow:hidden; background:var(--bg); }
+body { font-family:'DM Sans', Arial, sans-serif; color:var(--ink); }
+#stage { position:absolute; left:50%; top:50%; width:1920px; height:1080px; transform-origin:0 0; }
+#stage > section { display:none; position:absolute; inset:0; overflow:hidden; background:var(--bg); }
+#stage > section.active { display:block; animation:fade 300ms ease-out; }
+@keyframes fade { from { opacity:0; } to { opacity:1; } }
+h1, h2, h3 { font-family:Manrope, Arial, sans-serif; }
+h1 { font-size:132px; line-height:144px; font-weight:800; }
+h2 { position:absolute; left:128px; top:72px; font-size:64px; line-height:76px; font-weight:800; }
+h3 { font-size:28px; line-height:36px; font-weight:700; }
+p { font-size:24px; line-height:34px; }
+.sub { position:absolute; left:128px; top:160px; width:1260px; color:var(--muted); font-size:28px; line-height:38px; }
+.at { position:absolute; }
+.muted { color:var(--muted); }
+svg.wires { position:absolute; left:0; top:0; }
+.w { fill:none; stroke:var(--wire); stroke-width:4; }
+.w.dash { stroke:var(--gold); stroke-dasharray:12 9; }
+.box { position:absolute; background:var(--surface); border:2px solid var(--line); border-radius:14px; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; padding:10px 14px; gap:4px; }
+.box .note { color:var(--muted); font-size:22px; line-height:30px; }
+.accent { border-color:var(--accent); }
+.green { border-color:var(--green); }
+.gold { border-color:var(--gold); }
+.red { border-color:var(--red); }
+.zone { position:absolute; border:2px solid var(--line); border-radius:18px; }
+.z-public { background:var(--green-bg); border-color:#3a6b57; }
+.z-private { background:var(--gold-bg); border-color:#6d5a2f; }
+.zlabel { position:absolute; font-weight:700; }
+.num { width:44px; height:44px; line-height:44px; border-radius:22px; background:var(--accent); color:var(--bg); font-weight:700; font-size:22px; margin-bottom:6px; }
+.cards { position:absolute; left:128px; width:1664px; display:flex; gap:32px; }
+.card { flex:1; background:var(--surface); border:2px solid var(--line); border-radius:16px; padding:32px; display:flex; flex-direction:column; gap:14px; }
+.card p { color:var(--muted); }
+table { position:absolute; left:128px; width:1664px; border-collapse:collapse; font-size:26px; line-height:36px; }
+th, td { padding:18px 20px; text-align:left; border-bottom:2px solid var(--line); }
+th { color:var(--accent); }
+.code { position:absolute; background:#090d19; border:2px solid var(--line); border-radius:14px; padding:24px 28px; font:23px/38px ui-monospace, Menlo, monospace; white-space:pre; color:#d7def7; }
+.code b { color:var(--accent); font-weight:700; }
+@keyframes rise { from { opacity:0; transform:translateY(22px); } to { opacity:1; transform:none; } }
+.in { animation:rise 420ms ease-out both; animation-delay:calc(var(--i, 0) * 90ms); }
+
+/* Looping highlight: --n picks the step. Resting style is the normal box. */
+.l7 { animation:lit7 21s linear infinite; animation-delay:calc(var(--n) * 3s); }
+@keyframes lit7 { 0%, 13.9% { background:var(--accent-bg); border-color:var(--accent); box-shadow:0 0 30px #8c9cf566; } 14.3%, 100% { box-shadow:0 0 0 #0000; } }
+.l6 { animation:lit6 18s linear infinite; animation-delay:calc(var(--n) * 3s); }
+@keyframes lit6 { 0%, 16.2% { background:var(--accent-bg); border-color:var(--accent); box-shadow:0 0 30px #8c9cf566; } 16.7%, 100% { box-shadow:0 0 0 #0000; } }
+.l3 { animation:lit3 12s linear infinite; animation-delay:calc(var(--n) * 4s); }
+@keyframes lit3 { 0%, 32.8% { background:var(--accent-bg); border-color:var(--accent); box-shadow:0 0 30px #8c9cf566; } 33.4%, 100% { box-shadow:0 0 0 #0000; } }
+.gate { position:absolute; left:128px; top:760px; width:1664px; height:112px; border-radius:16px; border:3px solid; display:flex; align-items:center; justify-content:center; font:700 32px Manrope, Arial, sans-serif; }
+.gate.closed { border-color:var(--green); background:var(--green-bg); }
+.gate.open { border-color:var(--gold); background:#4a3a16; opacity:0; animation:gate-open 21s linear infinite; }
+@keyframes gate-open { 0%, 56.9% { opacity:0; } 57.2%, 99.5% { opacity:1; } 100% { opacity:0; } }
+
+#notes { position:fixed; left:50%; bottom:28px; transform:translateX(-50%); width:min(900px, calc(100% - 32px)); background:#f4f6ff; color:#121830; border-radius:12px; padding:16px 22px; font-size:17px; line-height:26px; box-shadow:0 10px 40px #0009; }
+#notes[hidden] { display:none; }
+aside { display:none; }
+#bar { position:fixed; left:0; bottom:0; height:4px; background:var(--accent); transition:width 250ms; }
+#nav { position:fixed; right:12px; bottom:10px; display:flex; gap:6px; align-items:center; font-size:13px; color:var(--muted); }
+#nav button { font:inherit; background:var(--surface); color:var(--ink); border:1px solid var(--line); border-radius:6px; padding:4px 10px; cursor:pointer; }
+#nav button:focus-visible { outline:2px solid var(--accent); }
+@media (prefers-reduced-motion: reduce) { .in, .l3, .l6, .l7, .gate.open, #stage > section.active { animation:none !important; } circle.flow { display:none; } }
+@media print {
+  @page { size:1920px 1080px; margin:0; }
+  html, body { overflow:visible; height:auto; }
+  #stage { position:static; transform:none !important; }
+  #stage > section { display:block; position:relative; width:1920px; height:1080px; break-after:page; print-color-adjust:exact; -webkit-print-color-adjust:exact; }
+  * { animation:none !important; }
+  #bar, #nav, #notes, circle.flow { display:none !important; }
+}
+</style>
+</head>
+<body>
+<div id="stage">
+
+<section>
+<p class="at in" style="left:128px; top:210px; color:var(--accent); font-weight:700; letter-spacing:3px">UNIVERSITY PROJECT · PROJECT WALKTHROUGH</p>
+<h1 class="at in" style="--i:1; left:128px; top:268px">SkinSight</h1>
+<p class="at in muted" style="--i:2; left:128px; top:440px; width:1300px; font-size:36px; line-height:52px">A website that sends a photo of a skin spot to an AI model and shows its prediction. Packaged with Docker and deployed to AWS automatically.</p>
+<p class="at in" style="--i:3; left:128px; top:580px; color:var(--gold)">Student project. It does not give a medical diagnosis.</p>
+<svg class="wires" width="1920" height="1080" viewBox="0 0 1920 1080" aria-label="A dot moving from a photo to the website, the API, the model and the result">
+<path class="w" d="M228 820 L1692 820"/>
+<circle class="flow" r="13" fill="#8c9cf5"><animateMotion dur="6s" repeatCount="indefinite" path="M228 820 L1692 820"/></circle>
+<circle class="flow" r="9" fill="#e8b866"><animateMotion dur="6s" begin="-3s" repeatCount="indefinite" path="M228 820 L1692 820"/></circle>
+</svg>
+<div class="box accent" style="left:128px; top:776px; width:220px; height:88px"><h3>Photo</h3></div>
+<div class="box accent" style="left:489px; top:776px; width:220px; height:88px"><h3>Website</h3></div>
+<div class="box accent" style="left:850px; top:776px; width:220px; height:88px"><h3>API</h3></div>
+<div class="box gold" style="left:1211px; top:776px; width:220px; height:88px"><h3>Model</h3></div>
+<div class="box green" style="left:1572px; top:776px; width:220px; height:88px"><h3>Result</h3></div>
+<aside>Introduce the project in one sentence, then say clearly that it is a student demo and not a medical tool.</aside>
+</section>
+
+<section>
+<h2>What the app does</h2>
+<p class="sub">Three steps for the user. The model chooses between seven types of skin lesion.</p>
+<div class="box accent in" style="--i:1; left:128px; top:270px; width:500px; height:230px"><p class="num">1</p><h3>Upload a photo</h3><p class="note">JPG, PNG or WebP, up to 10 MB</p></div>
+<div class="box accent in" style="--i:2; left:710px; top:270px; width:500px; height:230px"><p class="num">2</p><h3>The model scores it</h3><p class="note">One score for each of the 7 types</p></div>
+<div class="box accent in" style="--i:3; left:1292px; top:270px; width:500px; height:230px"><p class="num">3</p><h3>Read the result</h3><p class="note">Top type, all scores, a risk label and a warning if the top score is under 50%</p></div>
+<div class="box red in" style="--i:4; left:128px; top:568px; width:810px; height:300px"><h3 style="color:var(--red)">Labelled higher risk</h3><p style="font-size:30px; line-height:52px">Melanoma<br>Basal cell carcinoma<br>Actinic keratosis</p></div>
+<div class="box green in" style="--i:5; left:982px; top:568px; width:810px; height:300px"><h3 style="color:var(--green)">Labelled lower risk</h3><p style="font-size:30px; line-height:52px">Melanocytic nevus (a mole) · Benign keratosis<br>Dermatofibroma · Vascular lesion</p></div>
+<p class="at in muted" style="--i:6; left:128px; top:920px; width:1664px">The risk label looks only at the top type. A "low" result can still give melanoma a noticeable score.</p>
+<aside>Walk through the three steps. Stress the last line: low risk does not mean safe.</aside>
+</section>
+
+<section>
+<h2>Application architecture</h2>
+<p class="sub">The browser only talks to the frontend. The frontend forwards anything under /api to the backend.</p>
+<svg class="wires" width="1920" height="1080" viewBox="0 0 1920 1080" aria-label="Requests travel from the browser to Nginx, then to FastAPI, then to the model, and answers travel back">
+<path class="w" d="M428 500 L580 500 M1020 500 L1140 500 M1520 500 L1572 500"/>
+<circle class="flow" r="11" fill="#8c9cf5"><animateMotion dur="1.6s" repeatCount="indefinite" path="M428 500 L580 500"/></circle>
+<circle class="flow" r="11" fill="#8c9cf5"><animateMotion dur="1.6s" repeatCount="indefinite" path="M1020 500 L1140 500"/></circle>
+<circle class="flow" r="9" fill="#6fd0a4"><animateMotion dur="1.6s" begin="-0.8s" repeatCount="indefinite" path="M580 500 L428 500"/></circle>
+<circle class="flow" r="9" fill="#6fd0a4"><animateMotion dur="1.6s" begin="-0.8s" repeatCount="indefinite" path="M1140 500 L1020 500"/></circle>
+</svg>
+<div class="box in" style="--i:1; left:128px; top:420px; width:300px; height:160px"><h3>Browser</h3><p class="note">the user</p></div>
+<div class="box accent in" style="--i:2; left:580px; top:320px; width:440px; height:360px"><h3>Frontend container</h3><p class="note"><b>Nginx</b> serves the React app<br><br>/ → website files<br>/api/ → forwarded to the backend<br><br>Accepts requests up to 11 MB</p></div>
+<div class="box gold in" style="--i:3; left:1140px; top:320px; width:380px; height:360px"><h3>Backend container</h3><p class="note"><b>FastAPI</b> on port 8000<br><br>GET /health<br>POST /predict<br><br>Checks that the file is a real image</p></div>
+<div class="box green in" style="--i:4; left:1572px; top:420px; width:220px; height:160px"><h3>ONNX model</h3><p class="note">inside the backend image</p></div>
+<div class="cards in" style="--i:5; top:760px">
+<div class="card"><h3>Why forward /api?</h3><p>The browser uses one address, and the backend can stay private on AWS.</p></div>
+<div class="card"><h3>The answer</h3><p>JSON with top_type, confidence, risk, uncertain and all seven scores.</p></div>
+</div>
+<aside>Follow the blue dot as the request and the green dot as the answer.</aside>
+</section>
+
+<section>
+<h2>The model</h2>
+<p class="sub">Three neural networks look at the photo, and their scores are averaged. Trained on the HAM10000 dataset.</p>
+<svg class="wires" width="1920" height="1080" viewBox="0 0 1920 1080" aria-label="Four copies of the photo go to three networks whose scores are averaged">
+<path class="w" d="M468 530 L580 530 M980 530 L1040 530 L1040 360 L1100 360 M1040 530 L1100 530 M1040 530 L1040 700 L1100 700 M1420 360 L1480 360 L1480 530 L1540 530 M1420 530 L1540 530 M1420 700 L1480 700 L1480 530"/>
+<circle class="flow" r="10" fill="#8c9cf5"><animateMotion dur="3s" repeatCount="indefinite" path="M468 530 L1040 530 L1040 360 L1480 360 L1480 530 L1540 530"/></circle>
+<circle class="flow" r="10" fill="#8c9cf5"><animateMotion dur="3s" repeatCount="indefinite" path="M468 530 L1540 530"/></circle>
+<circle class="flow" r="10" fill="#8c9cf5"><animateMotion dur="3s" repeatCount="indefinite" path="M468 530 L1040 530 L1040 700 L1480 700 L1480 530 L1540 530"/></circle>
+</svg>
+<div class="box in" style="--i:1; left:128px; top:430px; width:340px; height:200px"><h3>Photo</h3><p class="note">resized to 260 × 260</p></div>
+<div class="box accent in" style="--i:2; left:580px; top:430px; width:400px; height:200px"><h3>4 versions</h3><p class="note">original and 3 flips</p></div>
+<div class="box gold in" style="--i:3; left:1100px; top:310px; width:320px; height:100px"><h3>EfficientNet-B4</h3></div>
+<div class="box gold in" style="--i:4; left:1100px; top:480px; width:320px; height:100px"><h3>ConvNeXt-Tiny</h3></div>
+<div class="box gold in" style="--i:5; left:1100px; top:650px; width:320px; height:100px"><h3>DenseNet201</h3></div>
+<div class="box green in" style="--i:6; left:1540px; top:430px; width:252px; height:200px"><h3>Average</h3><p class="note">7 scores</p></div>
+<p class="at in muted" style="--i:7; left:128px; top:860px; width:1664px">The three networks are exported as one ONNX file (about 248 MB), stored in a GitHub Release because it is not kept in Git. The backend only needs ONNX Runtime, so PyTorch is not installed in its image.</p>
+<aside>No need to explain each network. Say it is like asking three reviewers and averaging their answers.</aside>
+</section>
+
+<section>
+<h2>Two Docker images</h2>
+<p class="sub">Each part is packaged with everything it needs, then stored in GitHub Container Registry (GHCR).</p>
+<div class="card at in" style="--i:1; left:128px; top:280px; width:810px; height:560px"><h3 style="color:var(--gold)">prediction-service</h3><p>1. Start from <b>python:3.12-slim</b></p><p>2. Install the Python packages</p><p>3. Download the model from the latest GitHub Release</p><p>4. Copy the app code</p><p>5. Run as a non-root user on port 8000</p><p style="margin-top:20px">Alpine was not used: ONNX Runtime has no Alpine packages on PyPI.</p></div>
+<div class="card at in" style="--i:2; left:982px; top:280px; width:810px; height:560px"><h3 style="color:var(--accent)">frontend</h3><p><b>Stage 1 · Node</b></p><p>Install packages and build the React app</p><p style="margin-top:20px"><b>Stage 2 · Nginx (non-root)</b></p><p>Copy only the built files and the Nginx config</p><p>Listen on port 8080</p><p style="margin-top:20px">Node is left out of the final image, so it stays small. BACKEND_URL tells Nginx where the backend is.</p></div>
+<p class="at in muted" style="--i:3; left:128px; top:900px; width:1664px">An image is the package. A container is that package running.</p>
+<aside>Start with the last line if your teammates are new to Docker.</aside>
+</section>
+
+<section>
+<h2>AWS infrastructure</h2>
+<p class="sub" style="width:460px">Region us-east-1.<br>Blue: user traffic.<br>Gold: image download.</p>
+<div class="zone" style="left:660px; top:220px; width:1196px; height:780px"></div>
+<div class="zone z-public" style="left:760px; top:270px; width:1068px; height:370px"></div>
+<div class="zone z-private" style="left:760px; top:668px; width:1068px; height:304px"></div>
+<svg class="wires" width="1920" height="1080" viewBox="0 0 1920 1080" aria-label="Users reach CloudFront, then pass through the internet gateway to the frontend server in the public subnet, which calls the backend server in the private subnet. The backend downloads its image from GHCR through the NAT gateway.">
+<path class="w" d="M268 520 L850 520 M1070 600 L1070 750"/>
+<path class="w dash" d="M1290 840 L1620 840 L1620 450 M1620 330 L1620 168"/>
+<circle class="flow" r="12" fill="#8c9cf5"><animateMotion dur="3.2s" repeatCount="indefinite" path="M268 520 L850 520"/></circle>
+<circle class="flow" r="12" fill="#8c9cf5"><animateMotion dur="3.2s" begin="-1.6s" repeatCount="indefinite" path="M268 520 L850 520"/></circle>
+<circle class="flow" r="12" fill="#8c9cf5"><animateMotion dur="1.6s" repeatCount="indefinite" path="M1070 600 L1070 750"/></circle>
+<circle class="flow" r="11" fill="#e8b866"><animateMotion dur="4s" repeatCount="indefinite" path="M1620 168 L1620 330 L1620 450 L1620 840 L1290 840"/></circle>
+</svg>
+<p class="zlabel" style="left:684px; top:228px">VPC 10.0.0.0/16</p>
+<p class="zlabel" style="left:788px; top:286px; color:var(--green)">Public subnet · 10.0.1.0/24</p>
+<p class="zlabel" style="left:788px; top:922px; color:var(--gold)">Private subnet · 10.0.2.0/24</p>
+<div class="box in" style="--i:1; left:64px; top:470px; width:204px; height:100px"><h3>Users</h3></div>
+<div class="box accent in" style="--i:2; left:344px; top:440px; width:240px; height:160px"><h3>CloudFront</h3><p class="note">public HTTPS address</p></div>
+<div class="box in" style="--i:3; left:612px; top:440px; width:130px; height:160px"><h3 style="font-size:22px; line-height:28px">Internet<br>gateway</h3></div>
+<div class="box green in" style="--i:4; left:850px; top:440px; width:440px; height:160px"><h3>Frontend server</h3><p class="note">Nginx + React · t3.micro<br>has the Elastic IP</p></div>
+<div class="box gold in" style="--i:5; left:850px; top:750px; width:440px; height:160px"><h3>Backend server</h3><p class="note">FastAPI + model · t3.small<br>no public IP</p></div>
+<div class="box gold in" style="--i:6; left:1450px; top:330px; width:340px; height:120px"><h3>NAT gateway</h3><p class="note">lets the backend call out</p></div>
+<div class="box in" style="--i:7; left:1450px; top:68px; width:340px; height:100px"><h3>GHCR</h3><p class="note">Docker images</p></div>
+<p class="at muted" style="left:64px; top:660px; width:520px"><b style="color:var(--ink)">Public subnet:</b> has a route to the internet gateway.<br><br><b style="color:var(--ink)">Private subnet:</b> the internet cannot start a connection to it. It can only call out through the NAT gateway.</p>
+<p class="at muted" style="left:1320px; top:690px; width:280px; font-size:22px; line-height:30px">NAT traffic leaves through the internet gateway</p>
+<aside>This is the main slide. Follow the blue dots first (a user visiting), then the gold dot (the private server downloading its image).</aside>
+</section>
+
+<section>
+<h2>Following one photo</h2>
+<p class="sub">What happens after the user presses "Analyze image". The highlight repeats.</p>
+<div class="box l6" style="--n:0; left:128px; top:300px; width:500px; height:240px"><p class="num">1</p><h3>Browser → CloudFront</h3><p class="note">The photo is sent over HTTPS to /api/predict</p></div>
+<div class="box l6" style="--n:1; left:710px; top:300px; width:500px; height:240px"><p class="num">2</p><h3>CloudFront → frontend</h3><p class="note">Forwarded to the server's port 80 over HTTP</p></div>
+<div class="box l6" style="--n:2; left:1292px; top:300px; width:500px; height:240px"><p class="num">3</p><h3>Nginx → backend</h3><p class="note">Removes /api and calls the private IP on port 8000</p></div>
+<div class="box l6" style="--n:3; left:1292px; top:612px; width:500px; height:240px"><p class="num">4</p><h3>FastAPI checks</h3><p class="note">File type, size, and that the image opens</p></div>
+<div class="box l6" style="--n:4; left:710px; top:612px; width:500px; height:240px"><p class="num">5</p><h3>Model predicts</h3><p class="note">3 networks × 4 versions, averaged</p></div>
+<div class="box l6" style="--n:5; left:128px; top:612px; width:500px; height:240px"><p class="num">6</p><h3>Result page</h3><p class="note">The answer returns along the same path</p></div>
+<p class="at muted" style="left:128px; top:916px; width:1664px">In our live check on AWS, three sample photos each took under 2 seconds, sent one at a time.</p>
+<aside>Let the loop run once while you narrate. The way back is the same path in reverse.</aside>
+</section>
+
+<section>
+<h2>Who can reach what</h2>
+<p class="sub">Security groups are the firewall rules of each server.</p>
+<table class="in" style="top:260px">
+<tr><th style="width:34%">Entry point</th><th style="width:33%">Who gets in</th><th style="width:33%">Why</th></tr>
+<tr><td>Frontend, web port 80</td><td>Anyone</td><td>Visitors and CloudFront</td></tr>
+<tr><td>Frontend, SSH port 22</td><td>Only the GitHub runner, while deploying</td><td>A temporary rule for Ansible</td></tr>
+<tr><td>Backend, API port 8000</td><td>Only the frontend server</td><td>The API is not public</td></tr>
+<tr><td>Backend, SSH port 22</td><td>Only through the frontend server</td><td>The frontend is the jump host</td></tr>
+</table>
+<div class="cards in" style="--i:2; top:700px">
+<div class="card"><h3>No stored AWS keys</h3><p>GitHub logs in with a role that trusts this repository's main branch.</p></div>
+<div class="card"><h3>Two secrets</h3><p>AWS_ROLE_ARN and SSH_PRIVATE_KEY are kept in GitHub, not in the code.</p></div>
+<div class="card" style="border-color:var(--gold)"><h3 style="color:var(--gold)">Demo limit</h3><p>CloudFront to the frontend is HTTP, and the Elastic IP also accepts HTTP. Use sample photos.</p></div>
+</div>
+<aside>Be open about the demo limit. It is better to say it before someone asks.</aside>
+</section>
+
+<section>
+<h2>Terraform: the infrastructure as code</h2>
+<p class="sub">main.tf connects small modules. The output of one becomes the input of the next.</p>
+<svg class="wires" width="1920" height="1080" viewBox="0 0 1920 1080" aria-label="Modules in order: vpc, subnets and nat, security, ec2, cloudfront">
+<path class="w" d="M458 420 L538 420 M868 420 L948 420 M1278 420 L1358 420 M1523 480 L1523 620 M1358 680 L1278 680"/>
+<circle class="flow" r="11" fill="#8c9cf5"><animateMotion dur="7s" repeatCount="indefinite" path="M293 420 L1523 420 L1523 680 L1113 680"/></circle>
+</svg>
+<div class="box accent in" style="--i:1; left:128px; top:340px; width:330px; height:160px"><h3>vpc</h3><p class="note">network, internet gateway, public routes</p></div>
+<div class="box accent in" style="--i:2; left:538px; top:340px; width:330px; height:160px"><h3>subnet + nat</h3><p class="note">public and private subnets, NAT gateway</p></div>
+<div class="box accent in" style="--i:3; left:948px; top:340px; width:330px; height:160px"><h3>security</h3><p class="note">firewall rules for both servers</p></div>
+<div class="box accent in" style="--i:4; left:1358px; top:340px; width:330px; height:160px"><h3>ec2 (used twice)</h3><p class="note">frontend and backend servers</p></div>
+<div class="box accent in" style="--i:5; left:948px; top:600px; width:330px; height:160px"><h3>cloudfront</h3><p class="note">HTTPS in front of the Elastic IP</p></div>
+<div class="box" style="left:1358px; top:600px; width:330px; height:160px"><h3>Elastic IP</h3><p class="note">written directly in main.tf</p></div>
+<div class="code in" style="--i:6; left:128px; top:600px; width:740px">module "<b>public_subnet</b>" {
+  source = "../../modules/subnet"
+  vpc_id = <b>module.vpc.id</b>
+  cidr   = "10.0.1.0/24"
+}</div>
+<p class="at muted" style="left:128px; top:900px; width:1664px">The state file, Terraform's record of what it created, is stored in S3 with locking. That way Apply and Destroy see the same resources.</p>
+<aside>Point at module.vpc.id in the snippet: that is how modules are connected.</aside>
+</section>
+
+<section>
+<h2>Ansible: setting up the servers</h2>
+<p class="sub">Terraform creates empty servers. Ansible installs Docker and starts the containers.</p>
+<svg class="wires" width="1920" height="1080" viewBox="0 0 1920 1080" aria-label="Ansible connects by SSH to the frontend, and through the frontend to the backend">
+<path class="w" d="M528 390 L760 390 M1160 390 L1392 390"/>
+<circle class="flow" r="11" fill="#8c9cf5"><animateMotion dur="2s" repeatCount="indefinite" path="M528 390 L760 390"/></circle>
+<circle class="flow" r="11" fill="#8c9cf5"><animateMotion dur="2s" begin="-1s" repeatCount="indefinite" path="M1160 390 L1392 390"/></circle>
+</svg>
+<div class="box accent in" style="--i:1; left:128px; top:310px; width:400px; height:160px"><h3>GitHub runner</h3><p class="note">runs the playbook</p></div>
+<div class="box green in" style="--i:2; left:760px; top:310px; width:400px; height:160px"><h3>Frontend server</h3><p class="note">SSH, and the jump host</p></div>
+<div class="box gold in" style="--i:3; left:1392px; top:310px; width:400px; height:160px"><h3>Backend server</h3><p class="note">SSH through the frontend</p></div>
+<div class="box l3" style="--n:0; left:128px; top:580px; width:500px; height:250px"><p class="num">1</p><h3>Both servers</h3><p class="note">Wait for SSH, install Docker, start it</p></div>
+<div class="box l3" style="--n:1; left:710px; top:580px; width:500px; height:250px"><p class="num">2</p><h3>Backend</h3><p class="note">Pull and run the image, then wait until /health answers</p></div>
+<div class="box l3" style="--n:2; left:1292px; top:580px; width:500px; height:250px"><p class="num">3</p><h3>Frontend</h3><p class="note">Run it with the backend's address, then check /api/health</p></div>
+<p class="at muted" style="left:128px; top:900px; width:1664px">Terraform writes both server IPs into the Ansible inventory file, so nobody copies them by hand.</p>
+<aside>Terraform builds the house, Ansible moves the furniture in.</aside>
+</section>
+
+<section>
+<h2>From code push to live</h2>
+<p class="sub">A push to main starts CI and CD side by side. CD does not wait for CI to pass.</p>
+<svg class="wires" width="1920" height="1080" viewBox="0 0 1920 1080" aria-label="A push starts CI linting and, separately, CD which builds images, pushes them to GHCR and optionally deploys">
+<path class="w" d="M388 540 L450 540 L450 370 L540 370 M450 540 L450 700 L540 700 M900 700 L980 700 M1280 700 L1360 700"/>
+<circle class="flow" r="12" fill="#6fd0a4"><animateMotion dur="2.4s" repeatCount="indefinite" path="M388 540 L450 540 L450 370 L540 370"/></circle>
+<circle class="flow" r="12" fill="#8c9cf5"><animateMotion dur="5s" repeatCount="indefinite" path="M388 540 L450 540 L450 700 L1360 700"/></circle>
+</svg>
+<div class="box in" style="--i:1; left:128px; top:470px; width:260px; height:140px"><h3>git push</h3><p class="note">to main</p></div>
+<div class="box green in" style="--i:2; left:540px; top:280px; width:740px; height:180px"><h3>CI · check the code (also on pull requests)</h3><p class="note">lint-backend: Ruff &nbsp;·&nbsp; lint-frontend: ESLint</p></div>
+<div class="box accent in" style="--i:3; left:540px; top:610px; width:360px; height:180px"><h3>CD · build</h3><p class="note">both images, in parallel</p></div>
+<div class="box accent in" style="--i:4; left:980px; top:610px; width:300px; height:180px"><h3>GHCR</h3><p class="note">push as latest</p></div>
+<div class="box gold in" style="--i:5; left:1360px; top:610px; width:432px; height:180px"><h3>deploy</h3><p class="note">calls Apply only if<br>AUTO_DEPLOY is true</p></div>
+<p class="at muted" style="left:128px; top:880px; width:1664px">Backend tests exist and use a fake model, but CI does not run them yet.</p>
+<aside>CI answers "is the code clean?". CD answers "ship it". Mention that they are independent.</aside>
+</section>
+
+<section>
+<h2>The Apply workflow</h2>
+<p class="sub">One run creates the infrastructure and deploys the app. Watch when SSH is open.</p>
+<div class="box l7" style="--n:0; left:128px; top:310px; width:214px; height:340px"><p class="num">1</p><h3>Log in to AWS</h3><p class="note">using the role</p></div>
+<div class="box l7" style="--n:1; left:370px; top:310px; width:214px; height:340px"><p class="num">2</p><h3>Terraform apply</h3><p class="note">create or update</p></div>
+<div class="box l7" style="--n:2; left:612px; top:310px; width:214px; height:340px"><p class="num">3</p><h3>Write inventory</h3><p class="note">server IPs for Ansible</p></div>
+<div class="box l7" style="--n:3; left:854px; top:310px; width:214px; height:340px"><p class="num">4</p><h3>Install Ansible</h3><p class="note">on the runner</p></div>
+<div class="box l7" style="--n:4; left:1096px; top:310px; width:214px; height:340px"><p class="num">5</p><h3>Open SSH</h3><p class="note">for this runner's IP only</p></div>
+<div class="box l7" style="--n:5; left:1338px; top:310px; width:214px; height:340px"><p class="num">6</p><h3>Run playbook</h3><p class="note">start both containers</p></div>
+<div class="box l7" style="--n:6; left:1578px; top:310px; width:214px; height:340px"><p class="num">7</p><h3>Close SSH</h3><p class="note">also runs if deploy fails</p></div>
+<div class="gate closed">SSH from the internet: CLOSED</div>
+<div class="gate open">SSH: OPEN for the GitHub runner only</div>
+<p class="at muted" style="left:128px; top:920px; width:1664px">At the end, the run summary shows the app's CloudFront address. If a run is cancelled, check that the SSH rule was removed.</p>
+<aside>The green bar turns gold only during steps 5 to 7.</aside>
+</section>
+
+<section>
+<h2>What it costs</h2>
+<p class="sub">Estimated on-demand list prices in us-east-1 with light traffic. Check AWS Billing for real charges.</p>
+<div class="at" style="left:128px; top:290px; width:1664px; display:grid; grid-template-columns:420px 900px 200px; column-gap:32px; row-gap:42px; align-items:center; font-size:28px">
+<span>NAT gateway</span><div style="height:40px; width:900px; background:var(--gold); border-radius:6px"></div><b>$0.045 /h</b>
+<span>Backend server</span><div style="height:40px; width:416px; background:var(--accent); border-radius:6px"></div><b>$0.021 /h</b>
+<span>Frontend server</span><div style="height:40px; width:208px; background:var(--accent); border-radius:6px"></div><b>$0.010 /h</b>
+<span>2 public IPv4 addresses</span><div style="height:40px; width:200px; background:var(--accent); border-radius:6px"></div><b>$0.010 /h</b>
+<span>2 disks</span><div style="height:40px; width:40px; background:var(--accent); border-radius:6px"></div><b>$0.002 /h</b>
+</div>
+<div class="cards in" style="--i:1; top:720px">
+<div class="card"><h3>About $0.09 an hour</h3><p>Roughly $2.10 a day, or $64 a month if left running. Data transfer and tax are extra.</p></div>
+<div class="card" style="border-color:var(--red)"><h3 style="color:var(--red)">To stop paying</h3><p>1. Set AUTO_DEPLOY to false.<br>2. Run the Destroy workflow.<br>3. Check that it succeeded. The S3 state bucket stays.</p></div>
+</div>
+<aside>The NAT gateway is about half the bill, even when nobody uses the app.</aside>
+</section>
+
+<section>
+<h2>Limits and next steps</h2>
+<p class="sub">What we would improve for anything beyond a demo.</p>
+<div class="cards in" style="--i:1; top:280px">
+<div class="card"><h3>Model</h3><p>It can be wrong. Matching three sample photos does not measure accuracy.</p><p>Next: report results per type on a large unseen test set, especially missed melanomas.</p></div>
+<div class="card"><h3>Reliability</h3><p>One zone, one server each, no load balancer and no auto scaling.</p><p>Next: a second zone and a load balancer.</p></div>
+<div class="card"><h3>Releases</h3><p>Images are tagged only latest, and CD does not wait for CI.</p><p>Next: tag by commit, run the tests, and deploy only after CI passes.</p></div>
+<div class="card"><h3>Security</h3><p>HTTP behind CloudFront. SonarCloud flagged unpinned actions and npm install scripts.</p><p>Next: HTTPS to the server, and check ONNX Runtime's telemetry warning.</p></div>
+</div>
+<aside>These make good answers if someone asks what you would do with more time.</aside>
+</section>
+
+<section>
+<p class="at in" style="left:128px; top:380px; width:1664px; text-align:center; color:var(--accent); font-weight:700; letter-spacing:3px">SKINSIGHT IN ACTION</p>
+<h1 class="at in" style="--i:1; left:128px; top:440px; width:1664px; text-align:center">Now, the live demo</h1>
+<p class="at in muted" style="--i:2; left:128px; top:640px; width:1664px; text-align:center; font-size:30px">Open the CloudFront address from the latest Apply run and upload a sample photo.</p>
+<aside>Before presenting: run Apply, open the new address, and have the sample photos ready.</aside>
+</section>
+
+</div>
+<div id="notes" hidden></div>
+<div id="bar"></div>
+<div id="nav"><button type="button" id="prev" aria-label="Previous slide">←</button><span id="count"></span><button type="button" id="next" aria-label="Next slide">→</button><button type="button" id="toggle" title="Speaker notes (N)">Notes</button></div>
+<script>
+const stage = document.getElementById('stage');
+const slides = [...stage.querySelectorAll(':scope > section')];
+const notes = document.getElementById('notes');
+let current = 0;
+function fit() {
+  const s = Math.min(innerWidth / 1920, innerHeight / 1080);
+  stage.style.transform = 'scale(' + s + ') translate(-960px, -540px)';
+}
+function show(n) {
+  current = Math.max(0, Math.min(slides.length - 1, n));
+  slides.forEach((el, i) => el.classList.toggle('active', i === current));
+  slides[current].querySelectorAll('svg').forEach(svg => svg.setCurrentTime(0));
+  notes.textContent = slides[current].querySelector('aside')?.textContent ?? '';
+  document.getElementById('count').textContent = (current + 1) + ' / ' + slides.length;
+  document.getElementById('bar').style.width = ((current + 1) / slides.length * 100) + '%';
+  try { history.replaceState(null, '', '#' + (current + 1)); } catch (e) {}
+}
+const toggleNotes = () => { notes.hidden = !notes.hidden; };
+addEventListener('keydown', e => {
+  if (e.target.closest('button') && (e.key === 'Enter' || e.key === ' ')) return;
+  if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); show(current + 1); }
+  else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); show(current - 1); }
+  else if (e.key === 'Home') show(0);
+  else if (e.key === 'End') show(slides.length - 1);
+  else if (e.key.toLowerCase() === 'n') toggleNotes();
+  else if (e.key.toLowerCase() === 'f') { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}); }
+});
+addEventListener('click', e => { if (!e.target.closest('#nav, #notes')) show(current + (e.clientX < innerWidth / 3 ? -1 : 1)); });
+document.getElementById('prev').onclick = () => show(current - 1);
+document.getElementById('next').onclick = () => show(current + 1);
+document.getElementById('toggle').onclick = toggleNotes;
+addEventListener('hashchange', () => show((parseInt(location.hash.slice(1), 10) || 1) - 1));
+addEventListener('resize', fit);
+fit();
+show((parseInt(location.hash.slice(1), 10) || 1) - 1);
+</script>
+</body>
+</html>
