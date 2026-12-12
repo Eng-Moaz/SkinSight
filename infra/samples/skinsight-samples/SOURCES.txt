@@ -1,0 +1,28 @@
+SkinSight sample photos
+=======================
+
+These photos are for trying the SkinSight website. SkinSight is a student
+project and does not give a medical diagnosis.
+
+Each file is named after the correct type of the lesion. Upload a photo on the
+website and compare the model's answer with the file name.
+
+File                        ISIC image     Diagnosis confirmed by              Model score  Not very sure?
+Melanoma.jpg                ISIC_0034529   histopathology                      56.5%        no
+Basal cell carcinoma.jpg    ISIC_0034545   histopathology                      70.1%        no
+Actinic keratosis.jpg       ISIC_0034538   histopathology                      64.9%        no
+Melanocytic nevus.jpg       ISIC_0034544   histopathology                      49.1%        yes
+Benign keratosis.jpg        ISIC_0034531   histopathology                      60.1%        no
+Dermatofibroma.jpg          ISIC_0035042   histopathology                      99.1%        no
+Vascular lesion.jpg         ISIC_0034549   histopathology                      65.2%        no
+
+How these photos were chosen
+----------------------------
+We kept photos that SkinSight predicts correctly, so this is a demonstration
+set and it does not measure accuracy. In our first check of 49 photos from the
+same test set (7 for each type), the model predicted 33 correctly.
+
+Source and licence
+------------------
+ISIC Archive, ISIC 2018 Challenge, Task 3 test set (https://www.isic-archive.com).
+Licence: CC BY-NC (attribution, non-commercial use).

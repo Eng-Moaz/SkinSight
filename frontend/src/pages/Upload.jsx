@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, CircleAlert, FileImage, Info, LoaderCircle, ShieldCheck, UploadCloud, X } from "lucide-react";
+import { ArrowRight, CircleAlert, Download, FileImage, Info, LoaderCircle, ShieldCheck, UploadCloud, X } from "lucide-react";
 import { predictImage, validateFile, ApiError } from "../api.js";
+import { SAMPLES_URL } from "../config.js";
 import PhotoPreview from "../components/PhotoPreview.jsx";
 
 const formatSize = (bytes) =>
@@ -173,6 +174,19 @@ export default function Upload({ onDone }) {
               <li>Avoid filters and heavy shadows.</li>
               <li>Keep the skin spot centered.</li>
             </ul>
+          </div>
+          <div className="demo-card">
+            <Download size={20} />
+            <div>
+              <strong>No photo handy?</strong>
+              <p>
+                Download a folder with one sample photo for each of the 7 types. Each file is named
+                after its correct type, so you can compare it with the model&rsquo;s answer.
+              </p>
+              <a className="secondary-button" href={SAMPLES_URL} target="_blank" rel="noopener noreferrer">
+                <Download size={15} /> Download samples
+              </a>
+            </div>
           </div>
           <div className="side-card privacy-card">
             <div className="side-icon pale"><Info size={20} /></div>

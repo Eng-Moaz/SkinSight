@@ -83,7 +83,7 @@ Wait a few seconds after the backend starts, because it loads the model first.
 | http://localhost:8080/api/health | The frontend forwards the request to the backend and it answers |
 | http://localhost:8080 | The SkinSight page opens in the browser |
 
-Upload a sample photo and press **Analyze image** to see the prediction.
+Upload a photo and press **Analyze image** to see the prediction. The **Download samples** button on the upload page needs the S3 bucket from the AWS deployment. Without it, use any JPG, PNG or WebP photo, or the files in `infra/samples/skinsight-samples/`.
 
 ### Stop and clean up
 
@@ -125,6 +125,7 @@ SkinSight has five goals, and each one is met with a specific tool.
 - **Model:** EfficientNet-B4, ConvNeXt-Tiny, DenseNet201, trained on HAM10000
 - **Containers:** Docker, GitHub Container Registry (GHCR)
 - **Infrastructure:** AWS (us-east-1), Terraform
+- **Storage:** Amazon S3 (a bucket with the sample photos)
 - **Configuration:** Ansible
 - **CI/CD:** GitHub Actions
 - **Code quality:** Ruff, ESLint, SonarCloud
@@ -147,6 +148,16 @@ SkinSight has five goals, and each one is met with a specific tool.
 | | Vascular lesion |
 
 > **Important.** The risk label looks only at the top type. A "low risk" result can still give melanoma a noticeable score, so low risk does not mean safe.
+
+### Sample photos
+
+The upload page has a **Download samples** button. It downloads `skinsight-samples.zip`, a folder with one photo for each of the 7 types. Each file is named after its correct type (for example `Melanoma.jpg`), so a tester can upload it and compare the model's answer with the file name. A `SOURCES.txt` file in the folder lists where the photos come from.
+
+- **Where the file lives:** an Amazon S3 bucket named `skinsight-samples-<account id>`. The button links straight to it, so the download does not go through our servers.
+- **Who can download it:** anyone with the link, but only that one file. The bucket cannot be listed.
+- **Where the photos come from:** the ISIC 2018 Task 3 test set (ISIC Archive, CC BY-NC). The model was not trained on this test set.
+- **How they were chosen:** we kept photos that the model predicts correctly, so this is a demonstration set and not a measure of accuracy. In a first check of 49 photos from the same test set, the model got 33 right. The mole sample scores just under 50%, so the website adds its "not very sure" note for it.
+- **How to change them:** replace the files in `infra/samples/skinsight-samples/` and run Apply. Terraform zips the folder and uploads it.
 
 ---
 
@@ -195,6 +206,9 @@ flowchart TD
     U["Users<br/>browser"] --> CF["CloudFront<br/>public HTTPS address"]
     CF --> IGW["Internet gateway<br/>HTTP, port 80"]
 
+    S3["S3 bucket<br/>sample photos (zip)"]
+    U -. "Download samples" .-> S3
+
     subgraph VPC["VPC · 10.0.0.0/16"]
         subgraph PUB["Public subnet · 10.0.1.0/24<br/>Has a route to the internet gateway"]
             FE["Frontend server<br/>Nginx + React · t3.micro<br/>Elastic IP"]
@@ -229,6 +243,7 @@ Infrastructure as code: the whole infrastructure is created with Terraform.
 | Frontend, SSH 22 | Only the GitHub runner, while deploying | Temporary rule for Ansible |
 | Backend, API 8000 | Only the frontend server | The API is not public |
 | Backend, SSH 22 | Only through the frontend | The frontend is the jump host |
+| S3 bucket, samples zip | Anyone with the link | Only this one file can be downloaded. The bucket cannot be listed or changed from outside |
 
 ### No stored AWS credentials
 
@@ -236,6 +251,7 @@ Infrastructure as code: the whole infrastructure is created with Terraform.
 - **Secrets:** only `AWS_ROLE_ARN` and `SSH_PRIVATE_KEY`, kept in GitHub and not in code.
 - **Containers:** both run as non-root.
 - **Demo note:** CloudFront to the frontend uses plain HTTP, so use sample photos only.
+- **Public bucket:** the S3 bucket only holds public sample photos taken from a public dataset. Never put anything private in it.
 
 ---
 
@@ -297,4 +313,4 @@ This workflow removes everything that Apply created. The S3 state bucket stays.
 
 *Demo steps*
 
-Have sample photos ready, and say clearly that this is a student demo and not a medical tool
+Have sample photos ready: press **Download samples** on the upload page, unzip the folder and upload the photos one by one. Say clearly that this is a student demo and not a medical tool.

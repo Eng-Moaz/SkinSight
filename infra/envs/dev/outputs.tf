@@ -2,6 +2,10 @@ output "app_url" {
   value = "https://${module.cloudfront.domain_name}"
 }
 
+output "samples_url" {
+  value = module.samples.samples_url
+}
+
 output "frontend_public_ip" {
   value = aws_eip.frontend.public_ip
 }

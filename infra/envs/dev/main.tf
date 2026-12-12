@@ -4,12 +4,18 @@ terraform {
       source  = "hashicorp/aws"
       version = "~> 6.0"
     }
+    archive = {
+      source  = "hashicorp/archive"
+      version = "~> 2.0"
+    }
   }
 }
 
 provider "aws" {
   region = "us-east-1"
 }
+
+data "aws_caller_identity" "current" {}
 
 data "aws_ssm_parameter" "ami" {
   name = "/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64"
@@ -80,4 +86,10 @@ resource "aws_eip" "frontend" {
 module "cloudfront" {
   source        = "../../modules/cloudfront"
   origin_domain = aws_eip.frontend.public_dns
+}
+
+module "samples" {
+  source      = "../../modules/s3"
+  bucket_name = "skinsight-samples-${data.aws_caller_identity.current.account_id}"
+  samples_dir = "${path.root}/../../samples"
 }

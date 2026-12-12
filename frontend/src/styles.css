@@ -25,3 +25,6 @@ a.light-button{color:#26385f}
 .lesion-desc{font-size:10px;color:#8590a4;line-height:1.7;margin:6px 0 0}
 .center-page{max-width:560px}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.demo-card .secondary-button{display:inline-flex;align-items:center;gap:7px;color:#5269d8;border-color:#d4dafa}
+.demo-card .secondary-button:hover{background:#f7f8ff}
+.demo-card .secondary-button:focus-visible{outline:3px solid #9daaf4;outline-offset:3px}
