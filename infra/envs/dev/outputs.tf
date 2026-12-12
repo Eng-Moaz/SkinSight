@@ -1,3 +1,4 @@
+# The address to open in the browser
 output "app_url" {
   value = "https://${module.cloudfront.domain_name}"
 }
@@ -6,18 +7,13 @@ output "samples_url" {
   value = module.samples.samples_url
 }
 
-output "frontend_public_ip" {
-  value = aws_eip.frontend.public_ip
-}
-
+# The workflow uses this to open SSH for the GitHub runner temporarily
 output "frontend_sg_id" {
   value = module.security.frontend_sg_id
 }
 
-output "backend_private_ip" {
-  value = module.backend.private_ip
-}
-
+# The list of servers Ansible should configure, written as a ready-made inventory file.
+# The backend has no public IP, so Ansible reaches it by jumping through the frontend (ProxyCommand).
 output "ansible_inventory" {
   value = <<-INVENTORY
     [frontend]

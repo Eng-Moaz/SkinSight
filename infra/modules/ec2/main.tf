@@ -9,6 +9,7 @@ resource "aws_instance" "this" {
     Name = var.name
   }
 
+  # a newer AMI being published must not make Terraform replace the server
   lifecycle {
     ignore_changes = [ami]
   }

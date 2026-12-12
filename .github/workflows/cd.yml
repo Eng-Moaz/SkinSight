@@ -8,13 +8,13 @@ on:
 jobs:
   build-and-push:
     strategy:
-      fail-fast: false
+      fail-fast: false # one failing image does not cancel the other
       matrix:
-        service: [prediction-service, frontend]
+        service: [prediction-service, frontend] # one job per image, both run in parallel
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      packages: write
+      packages: write # needed to push to GHCR
     env:
       IMAGE: ghcr.io/eng-moaz/skinsight/${{ matrix.service }}:latest
     steps:
@@ -25,7 +25,7 @@ jobs:
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+          password: ${{ secrets.GITHUB_TOKEN }} # created automatically by GitHub
 
       - name: Build image
         run: docker build -t $IMAGE ${{ matrix.service }}
@@ -35,9 +35,10 @@ jobs:
 
   deploy:
     needs: build-and-push
+    # deploys only when the repository variable AUTO_DEPLOY is 'true' (it costs money while running)
     if: vars.AUTO_DEPLOY == 'true' && github.ref == 'refs/heads/main'
     permissions:
       id-token: write
       contents: read
-    uses: ./.github/workflows/apply.yml
-    secrets: inherit
+    uses: ./.github/workflows/apply.yml # reuse the Apply workflow
+    secrets: inherit # pass AWS_ROLE_ARN and SSH_PRIVATE_KEY on

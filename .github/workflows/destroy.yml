@@ -1,16 +1,16 @@
 name: Destroy
 
 on:
-  workflow_dispatch:
+  workflow_dispatch: # manual only, so nothing is deleted by accident
 
 permissions:
-  id-token: write
+  id-token: write # lets GitHub prove its identity to AWS (OIDC)
   contents: read
 
 jobs:
   destroy:
     runs-on: ubuntu-latest
-    concurrency: infrastructure
+    concurrency: infrastructure # never run two Apply/Destroy at once
     steps:
       - uses: actions/checkout@v5
 

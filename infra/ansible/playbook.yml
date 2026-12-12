@@ -4,12 +4,14 @@
   become: true
   gather_facts: false
   tasks:
+    # the servers were just created and may still be booting
     - name: Wait for SSH
       ansible.builtin.wait_for_connection:
         timeout: 300
 
     - name: Install Docker
       ansible.builtin.dnf:
+        # python3-requests is needed by the Ansible Docker module
         name: [docker, python3-requests]
         state: present
 
@@ -27,13 +29,15 @@
       community.docker.docker_container:
         name: prediction-service
         image: ghcr.io/eng-moaz/skinsight/prediction-service:latest
-        pull: always
+        pull: always # always fetch the newest image from GHCR
         restart_policy: unless-stopped
+        # host port 8000 -> container port 8000
         published_ports: ["8000:8000"]
 
     - name: Wait until the backend is healthy
       ansible.builtin.uri:
         url: http://localhost:8000/health
+      # keep retrying while the model loads (up to 20 x 5 s)
       register: health
       until: health.status == 200
       retries: 20
@@ -47,9 +51,11 @@
       community.docker.docker_container:
         name: frontend
         image: ghcr.io/eng-moaz/skinsight/frontend:latest
-        pull: always
+        pull: always # always fetch the newest image from GHCR
         restart_policy: unless-stopped
+        # host port 80 -> Nginx listening on 8080 inside the container
         published_ports: ["80:8080"]
+        # Nginx forwards /api requests to this address (from the inventory)
         env:
           BACKEND_URL: "http://{{ backend_private_ip }}:8000"
 

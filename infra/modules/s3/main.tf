@@ -1,3 +1,4 @@
+# Zips the samples folder on the machine running Terraform
 data "archive_file" "samples" {
   type        = "zip"
   source_dir  = var.samples_dir
@@ -5,10 +6,12 @@ data "archive_file" "samples" {
 }
 
 resource "aws_s3_bucket" "this" {
-  bucket        = var.bucket_name
+  bucket = var.bucket_name
+  # lets Destroy delete the bucket even though it contains the zip
   force_destroy = true
 }
 
+# Keep AWS's protection on, except for the bucket policy below that makes the zip downloadable
 resource "aws_s3_bucket_public_access_block" "this" {
   bucket                  = aws_s3_bucket.this.id
   block_public_acls       = true
@@ -17,6 +20,7 @@ resource "aws_s3_bucket_public_access_block" "this" {
   restrict_public_buckets = false
 }
 
+# Anyone may download this one file (and nothing else in the bucket)
 resource "aws_s3_bucket_policy" "public_download" {
   bucket = aws_s3_bucket.this.id
 
@@ -33,6 +37,8 @@ resource "aws_s3_bucket_policy" "public_download" {
   depends_on = [aws_s3_bucket_public_access_block.this]
 }
 
+# Uploads the zip; the etag makes Terraform re-upload when the photos change.
+# content_disposition makes the browser download the file instead of showing it
 resource "aws_s3_object" "samples" {
   bucket              = aws_s3_bucket.this.id
   key                 = "skinsight-samples.zip"

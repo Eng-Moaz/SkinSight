@@ -1,3 +1,4 @@
+# The NAT gateway needs its own fixed public IP
 resource "aws_eip" "this" {
   domain = "vpc"
 
@@ -6,6 +7,7 @@ resource "aws_eip" "this" {
   }
 }
 
+# Sits in the public subnet and translates private traffic to its public IP
 resource "aws_nat_gateway" "this" {
   allocation_id = aws_eip.this.id
   subnet_id     = var.public_subnet_id
@@ -15,6 +17,7 @@ resource "aws_nat_gateway" "this" {
   }
 }
 
+# Private subnet route table: all internet traffic goes through the NAT
 resource "aws_route_table" "private" {
   vpc_id = var.vpc_id
 

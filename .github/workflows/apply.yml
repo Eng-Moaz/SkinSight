@@ -1,17 +1,17 @@
 name: Apply
 
 on:
-  workflow_call:
-  workflow_dispatch:
+  workflow_call: # lets the CD workflow run this one
+  workflow_dispatch: # the manual Run workflow button
 
 permissions:
-  id-token: write
+  id-token: write # lets GitHub prove its identity to AWS (OIDC), so no AWS keys are stored
   contents: read
 
 jobs:
   apply:
     runs-on: ubuntu-latest
-    concurrency: infrastructure
+    concurrency: infrastructure # never run two Apply/Destroy at once
     steps:
       - uses: actions/checkout@v5
 
@@ -23,7 +23,7 @@ jobs:
 
       - uses: hashicorp/setup-terraform@v4
         with:
-          terraform_wrapper: false
+          terraform_wrapper: false # so terraform output prints only the value
 
       - name: Create the infrastructure
         working-directory: infra/envs/dev
@@ -34,6 +34,7 @@ jobs:
       - name: Pass the server IPs to Ansible
         working-directory: infra/envs/dev
         run: |
+          # save the server list for Ansible and remember the firewall id for the next steps
           terraform output -raw ansible_inventory > ../../ansible/inventory.ini
           echo "FRONTEND_SG=$(terraform output -raw frontend_sg_id)" >> "$GITHUB_ENV"
 
@@ -42,6 +43,7 @@ jobs:
 
       - name: Open SSH for this runner
         run: |
+          # the GitHub runner needs SSH to the frontend, so allow only its own IP for now
           RUNNER_IP=$(curl -4 -fsS https://checkip.amazonaws.com)
           echo "RUNNER_IP=$RUNNER_IP" >> "$GITHUB_ENV"
           aws ec2 authorize-security-group-ingress \
@@ -52,11 +54,13 @@ jobs:
         env:
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
         run: |
+          # load the private key into an SSH agent so Ansible can log in to both servers
           eval "$(ssh-agent -s)"
           echo "$SSH_PRIVATE_KEY" | ssh-add -
           ansible-playbook playbook.yml
 
       - name: Close SSH
+        # always() makes it run even if the deploy failed, so SSH is never left open
         if: always() && env.RUNNER_IP != ''
         run: |
           aws ec2 revoke-security-group-ingress \
