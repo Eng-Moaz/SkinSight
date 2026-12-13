@@ -3,10 +3,6 @@ output "app_url" {
   value = "https://${module.cloudfront.domain_name}"
 }
 
-output "samples_url" {
-  value = module.samples.samples_url
-}
-
 # The workflow uses this to open SSH for the GitHub runner temporarily
 output "frontend_sg_id" {
   value = module.security.frontend_sg_id

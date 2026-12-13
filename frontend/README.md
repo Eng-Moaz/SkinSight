@@ -52,8 +52,8 @@ src/
 - The "student project, not a medical diagnosis" message appears in the top bar, the footer,
   the upload page, the result page and the About page.
 - If the model's top confidence is below 50% the result page shows an extra caution note.
-- The upload page has a **Download samples** button. It links to a zip in an S3 bucket created by
-  Terraform (`infra/`). The files inside are named after their correct type. The link is in `src/config.js`.
+- The upload page has a **Download samples** button. It links to a zip in an S3 bucket created once with
+  `samples/upload.sh`. The files inside are named after their correct type. The link is in `src/config.js`.
 - `/result` opened directly (or after a refresh) redirects to `/upload`, because the result
   is kept in memory only (no photos are stored).
 - A static host needs a fallback to `index.html` for unknown paths (needed for React Router);

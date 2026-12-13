@@ -4,10 +4,6 @@ terraform {
       source  = "hashicorp/aws"
       version = "~> 6.0"
     }
-    archive = {
-      source  = "hashicorp/archive"
-      version = "~> 2.0"
-    }
   }
 }
 
@@ -15,9 +11,6 @@ terraform {
 provider "aws" {
   region = "us-east-1"
 }
-
-# Our AWS account id, used to make the S3 bucket name unique worldwide
-data "aws_caller_identity" "current" {}
 
 # Always use the latest Amazon Linux 2023 image (AWS publishes its id in SSM)
 data "aws_ssm_parameter" "ami" {
@@ -100,11 +93,4 @@ resource "aws_eip" "frontend" {
 module "cloudfront" {
   source        = "../../modules/cloudfront"
   origin_domain = aws_eip.frontend.public_dns
-}
-
-# S3 bucket holding the sample photos zip for the website's Download samples button
-module "samples" {
-  source      = "../../modules/s3"
-  bucket_name = "skinsight-samples-${data.aws_caller_identity.current.account_id}"
-  samples_dir = "${path.root}/../../samples"
 }

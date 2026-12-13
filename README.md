@@ -130,12 +130,12 @@ The model file is not stored in Git. It is published as `skin_lesion_ensemble.on
 
 The upload page has a **Download samples** button for people who have no photo at hand, for example when presenting to a doctor. It downloads `skinsight-samples.zip`, a folder with one photo per lesion type. Each file is named after its correct type (for example `Melanoma.jpg`), so a tester uploads it and compares the model's answer with the file name.
 
-- **Hosting:** an Amazon S3 bucket named `skinsight-samples-<account id>`, created by Terraform. The button links straight to it, so the download does not use our servers.
+- **Hosting:** an Amazon S3 bucket named `skinsight-samples-<account id>`, created once by hand with `samples/upload.sh`. It is not part of Terraform, so Destroy does not delete it. The button links straight to it, so the download does not use our servers.
 - **Access:** anyone with the link can download that one file. The bucket cannot be listed.
 - **Source:** the ISIC 2018 Task 3 test set (ISIC Archive, CC BY-NC), which the model was not trained on. Credits are in `SOURCES.txt` inside the folder.
 - **Selection:** we kept photos that the model predicts correctly, so this is a demonstration set and not a measure of accuracy. In a first check of 49 photos from the same test set, the model got 33 right. The mole sample scores just under 50%, so the website shows its "not very sure" note for it.
-- **Changing them:** replace the files in `infra/samples/skinsight-samples/` and run Apply. Terraform zips the folder and uploads it.
-- **Local runs:** the button needs the deployed bucket. Locally, use the files in `infra/samples/skinsight-samples/` directly.
+- **Changing them:** replace the files in `samples/skinsight-samples/` and run `samples/upload.sh`.
+- **Local runs:** the button needs the deployed bucket. Locally, use the files in `samples/skinsight-samples/` directly.
 
 ## Repository layout
 
@@ -146,9 +146,9 @@ The upload page has a **Download samples** button for people who have no photo a
 ├── model/                Training notebook and ONNX export requirements
 ├── infra/
 │   ├── envs/dev/         Terraform entry point (wires the modules together)
-│   ├── modules/          vpc, subnet, nat, security, ec2, cloudfront, s3
+│   ├── modules/          vpc, subnet, nat, security, ec2, cloudfront
 │   ├── ansible/          Inventory settings and the playbook
-│   └── samples/          Sample photos uploaded to S3
+├── samples/              Sample photos and upload.sh (uploads the zip to S3)
 ├── docs/presentation/    Animated project walkthrough (open the HTML file)
 └── .github/workflows/    ci.yml, cd.yml, apply.yml, destroy.yml
 ```
@@ -249,7 +249,7 @@ The run summary ends with the app's CloudFront address. If a run is cancelled, c
 
 - Repository secrets: `AWS_ROLE_ARN` and `SSH_PRIVATE_KEY`.
 - Repository variable: `AUTO_DEPLOY` set to `true` to deploy after every push, or `false` to deploy manually.
-- The AWS role needs permissions for EC2, VPC, CloudFront, the state bucket and S3 buckets named `skinsight-samples-*`.
+- The AWS role needs permissions for EC2, VPC, CloudFront, and the state bucket. The sample bucket is created by hand, so the role needs no S3 access to it.
 
 ## Demo guide
 

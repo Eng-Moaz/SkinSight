@@ -9,8 +9,7 @@ Users -> S3 bucket (sample photos, "Download samples" button)
 
 ```
 envs/dev/    main.tf connects the modules, backend.tf stores the state in S3
-modules/     vpc, subnet, nat, security, ec2, cloudfront, s3
-samples/     the sample photos that Terraform zips and uploads to S3
+modules/     vpc, subnet, nat, security, ec2, cloudfront
 ansible/     playbook.yml installs Docker and runs both containers
 ```
 
@@ -36,14 +35,14 @@ In the repository, open Settings, then Secrets and variables, then Actions.
 | Variable | `AUTO_DEPLOY` | `true` to deploy on every push to `main` |
 
 The AWS role must trust this repository and have EC2, CloudFront, SSM parameter and state bucket access.
-It also needs S3 access to buckets named `skinsight-samples-*`, or Apply fails when it creates the sample bucket.
 
 ## Sample photos
 
 The website's **Download samples** button links to `skinsight-samples.zip` in an S3 bucket named `skinsight-samples-<account id>`.
-The s3 module zips `samples/skinsight-samples/` and uploads it. A bucket policy lets anyone download that one file. Nothing else can be read.
-To change the photos, replace the files in `samples/skinsight-samples/` and run Apply.
-The link in `frontend/src/config.js` must match the bucket name. Destroy deletes the bucket, and the button then shows an error page until the next Apply.
+The bucket is created by hand once and is not part of Terraform, so Destroy never deletes it and the button keeps working between demos.
+A bucket policy lets anyone download that one file. Nothing else can be read.
+To create the bucket or change the photos, edit `samples/skinsight-samples/` in the repository root and run `samples/upload.sh` (needs the AWS CLI logged in).
+The link in `frontend/src/config.js` must match the bucket name.
 
 ## Cost
 
