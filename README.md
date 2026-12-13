@@ -31,6 +31,7 @@ Faculty of Engineering, Suez Canal University · Electrical Engineering Departme
 - [Repository layout](#repository-layout)
 - [Docker images](#docker-images)
 - [AWS infrastructure](#aws-infrastructure)
+- [Monitoring](#monitoring)
 - [Security](#security)
 - [CI/CD](#cicd)
 - [Demo guide](#demo-guide)
@@ -48,6 +49,7 @@ A user uploads a photo. The backend checks the file and asks a small multimodal 
 | Model | EfficientNet-B4, ConvNeXt-Tiny, DenseNet201, trained on HAM10000 |
 | Containers | Docker, GitHub Container Registry (GHCR) |
 | Infrastructure | AWS (us-east-1): VPC, EC2, NAT gateway, CloudFront, S3 |
+| Monitoring | Route 53 health check, CloudWatch alarm and dashboard, SNS email |
 | Provisioning | Terraform (modules) and Ansible |
 | CI/CD | GitHub Actions |
 | Code quality | Ruff, ESLint, SonarCloud |
@@ -209,8 +211,40 @@ flowchart TD
 - **Public subnet:** has a route to the internet gateway. It holds the frontend and the NAT gateway.
 - **Private subnet:** the internet cannot start a connection to it. The backend reaches the internet only through the NAT gateway, to pull its image.
 - **Ansible access:** the GitHub runner connects by SSH to the frontend, which acts as the jump host to reach the backend. Terraform writes both IPs into the inventory.
-- **Monitoring:** a Route 53 health check calls `/api/health` through CloudFront every 30 seconds, which tests the frontend and the backend together. A CloudWatch alarm sends an email through SNS when it fails and again when it recovers. A CloudWatch dashboard named `skinsight` shows the health check, website requests, error rates and server CPU on one page. Its link is printed at the end of Apply. All of it is created and deleted with the rest of the infrastructure.
+- **Monitoring:** see [Monitoring](#monitoring).
 - **Cost:** while running, about $0.09 per hour. The NAT gateway is the largest part. Run Destroy when you are not demoing.
+
+## Monitoring
+
+```mermaid
+flowchart LR
+    R["Route 53<br/>health check<br/>every 30 s"] -- "GET /api/health" --> CF["CloudFront<br/>then frontend, then backend"]
+    R --> A["CloudWatch alarm<br/>skinsight-unhealthy"]
+    A --> E["SNS<br/>email"]
+    A --> D["CloudWatch dashboard<br/>skinsight"]
+```
+
+- **Health check:** Route 53 calls `/api/health` through CloudFront every 30 seconds. The request passes the frontend and the backend, so it tests the whole chain.
+- **Alarm:** after three failed checks `skinsight-unhealthy` goes to ALARM and emails the address in the `ALERT_EMAIL` repository variable. It emails again on recovery. No data from the health check also counts as a failure.
+- **Dashboard:** a CloudWatch dashboard named `skinsight` shows the alarm, the health check, website requests, 4xx and 5xx error rates, server CPU and server status checks. The Apply run summary ends with its link. Memory is not shown because it needs an agent on the servers.
+- **Setup:** set the `ALERT_EMAIL` variable, run Apply, then click the confirmation link in the email AWS sends. Until it is clicked no alerts arrive.
+- **Cost:** about $0.50 per month for the health check and $0.10 for the alarm. The dashboard is free. Destroy deletes all of them.
+
+### Trigger the alarm by hand (for demos)
+
+Run this in a terminal where the AWS CLI is logged in. It forces the alarm into the ALARM state and sends the alert email without breaking anything:
+
+```bash
+aws cloudwatch set-alarm-state --alarm-name skinsight-unhealthy --state-value ALARM --state-reason "test" --region us-east-1
+```
+
+The alarm turns red on the dashboard within seconds. About a minute later it returns to OK on its own, because the app is really healthy, and sends the recovery email. To return it to OK right away:
+
+```bash
+aws cloudwatch set-alarm-state --alarm-name skinsight-unhealthy --state-value OK --state-reason "demo over" --region us-east-1
+```
+
+To test the real health check instead, stop the `skinsight-backend` instance in the EC2 console, wait 3 to 5 minutes for the alert, then start it again. The site shows an error on upload while it is stopped.
 
 ## Security
 
@@ -272,8 +306,9 @@ The run summary ends with the app's CloudFront address. If a run is cancelled, c
 2. Open the website and go to the upload page.
 3. Press **Download samples**, unzip the folder and upload the lesion photos one by one. Compare each result with the file name.
 4. Upload the `Not skin` photos to show that the website refuses photos that are not skin.
-5. Say clearly that this is a student demo and not a medical tool.
-6. Run Destroy afterwards to stop the cost.
+5. Open the CloudWatch dashboard `skinsight`, run the [alarm command](#trigger-the-alarm-by-hand-for-demos), and show the alarm turning red and the email arriving.
+6. Say clearly that this is a student demo and not a medical tool.
+7. Run Destroy afterwards to stop the cost.
 
 ## Known limitations
 
