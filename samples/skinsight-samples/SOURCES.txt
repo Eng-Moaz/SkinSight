@@ -7,6 +7,9 @@ project and does not give a medical diagnosis.
 Each file is named after the correct type of the lesion. Upload a photo on the
 website and compare the model's answer with the file name.
 
+The four files starting with "Not skin" are ordinary photos. The website should
+refuse them with a message instead of giving a prediction.
+
 File                        ISIC image     Diagnosis confirmed by              Model score  Not very sure?
 Melanoma.jpg                ISIC_0034529   histopathology                      56.5%        no
 Basal cell carcinoma.jpg    ISIC_0034545   histopathology                      70.1%        no
@@ -26,3 +29,10 @@ Source and licence
 ------------------
 ISIC Archive, ISIC 2018 Challenge, Task 3 test set (https://www.isic-archive.com).
 Licence: CC BY-NC (attribution, non-commercial use).
+
+Non-skin photos (Wikimedia Commons, resized to the website's download size)
+--------------------------------------------------------------------------
+Not skin - mountain lake.jpg   Vyacheslav Argenberg, "Ergaki, Mountain lake Skazka", CC BY 4.0
+Not skin - cat.jpg             Terragio67, "Calico cat, - Assisi, Italy", CC BY-SA 4.0
+Not skin - old car.jpg         Richard Smith, "1928 Model A Ford", CC BY 2.0
+Not skin - pizza.jpg           Rjcastillo, "Pizza Tradicion Napolitana", CC BY-SA 4.0

@@ -38,12 +38,13 @@ Faculty of Engineering, Suez Canal University · Electrical Engineering Departme
 
 ## Overview
 
-A user uploads a photo. The backend checks the file, runs it through an ensemble of three neural networks and returns a score for each of seven lesion types, the top type, a risk label and an uncertainty flag. The whole system is packaged with Docker, built on AWS with Terraform, configured with Ansible and shipped by GitHub Actions without any stored AWS keys.
+A user uploads a photo. The backend checks the file and asks a small multimodal model whether it really shows skin. Photos that pass are run through an ensemble of three neural networks and returns a score for each of seven lesion types, the top type, a risk label and an uncertainty flag. The whole system is packaged with Docker, built on AWS with Terraform, configured with Ansible and shipped by GitHub Actions without any stored AWS keys.
 
 | Area | Technology |
 | --- | --- |
 | Frontend | React (Vite), served by Nginx |
 | Backend | Python 3.12, FastAPI, ONNX Runtime |
+| Skin check | Gemini Flash Lite through KodeKloud's KodeKey (OpenAI-compatible API) |
 | Model | EfficientNet-B4, ConvNeXt-Tiny, DenseNet201, trained on HAM10000 |
 | Containers | Docker, GitHub Container Registry (GHCR) |
 | Infrastructure | AWS (us-east-1): VPC, EC2, NAT gateway, CloudFront, S3 |
@@ -90,6 +91,8 @@ docker network rm skinsight-net
 - *Error after uploading:* check that the backend container is running (`docker ps`) and that `BACKEND_URL` points to it.
 - *Slow first build:* the model download is large. Later builds use the cache.
 
+**Skin check locally:** it is off unless you pass a key to the backend (`-e KODEKEY_API_KEY=...`). Without it every photo is classified.
+
 **Without Docker** (development): see [prediction-service/README.md](prediction-service/README.md) and [frontend/README.md](frontend/README.md). The frontend uses fake results by default in development, so set `VITE_USE_MOCK=false` in `frontend/.env.local` to talk to a real backend.
 
 ## How it works
@@ -100,7 +103,8 @@ The browser only talks to the frontend. Nginx forwards everything under `/api` t
 flowchart LR
     B["Browser"] --> N["Frontend<br/>Nginx + React"]
     N -- "/api/*" --> A["Backend<br/>FastAPI + ONNX Runtime"]
-    A --> M[("Model<br/>3 networks, one .onnx file")]
+    A -- "1. is this skin?" --> K["KodeKey<br/>multimodal model"]
+    A -- "2. classify" --> M[("Model<br/>3 networks, one .onnx file")]
 ```
 
 | Endpoint | Method | Purpose |
@@ -108,7 +112,7 @@ flowchart LR
 | `/health` | GET | Health check |
 | `/predict` | POST | Upload an image (form field `file`), get a prediction |
 
-`/predict` returns JSON with `top_type`, `confidence`, `risk`, `uncertain` and the scores of all 7 types. It accepts JPEG, PNG and WebP up to 10 MB.
+`/predict` returns JSON with `top_type`, `confidence`, `risk`, `uncertain` and the scores of all 7 types. It accepts JPEG, PNG and WebP up to 10 MB. A photo that does not show skin gets status 422 and the message "This does not look like a photo of skin".
 
 ### Risk labels
 
@@ -133,11 +137,12 @@ The model file is not stored in Git. It is published as `skin_lesion_ensemble.on
 
 ## Sample photos
 
-The upload page has a **Download samples** button for people who have no photo at hand, for example when presenting to a doctor. It downloads `skinsight-samples.zip`, a folder with one photo per lesion type. Each file is named after its correct type (for example `Melanoma.jpg`), so a tester uploads it and compares the model's answer with the file name.
+The upload page has a **Download samples** button for people who have no photo at hand, for example when presenting to a doctor. It downloads `skinsight-samples.zip`, a folder with one photo per lesion type plus four ordinary photos for the skin check. Each file is named after its correct type (for example `Melanoma.jpg`), so a tester uploads it and compares the model's answer with the file name.
 
 - **Hosting:** an Amazon S3 bucket named `skinsight-samples-<account id>`, created once by hand with `samples/upload.sh`. It is not part of Terraform, so Destroy does not delete it. The button links straight to it, so the download does not use our servers.
 - **Access:** anyone with the link can download that one file. The bucket cannot be listed.
 - **Source:** the ISIC 2018 Task 3 test set (ISIC Archive, CC BY-NC), which the model was not trained on. Credits are in `SOURCES.txt` inside the folder.
+- **Non-skin photos:** four ordinary photos named `Not skin - ...` (a lake, a cat, a car, a pizza, from Wikimedia Commons). Upload them to show the skin check: the website refuses them instead of predicting.
 - **Selection:** we kept photos that the model predicts correctly, so this is a demonstration set and not a measure of accuracy. In a first check of 49 photos from the same test set, the model got 33 right. The mole sample scores just under 50%, so the website shows its "not very sure" note for it.
 - **Changing them:** replace the files in `samples/skinsight-samples/` and run `samples/upload.sh`.
 - **Local runs:** the button needs the deployed bucket. Locally, use the files in `samples/skinsight-samples/` directly.
@@ -180,6 +185,7 @@ flowchart TD
 
     S3["S3 bucket<br/>sample photos (zip)"]
     U -. "Download samples" .-> S3
+    KK["KodeKey API<br/>skin check"]
 
     subgraph VPC["VPC · 10.0.0.0/16"]
         subgraph PUB["Public subnet · 10.0.1.0/24"]
@@ -193,6 +199,7 @@ flowchart TD
 
     IGW --> FE
     FE -- "API calls, port 8000" --> BE
+    NAT -. "skin check call" .-> KK
     BE -- "outbound only" --> NAT
     GHCR["GHCR · Docker images"]
     GHCR -. "frontend pulls through the internet gateway" .-> FE
@@ -217,6 +224,7 @@ flowchart TD
 - **No stored AWS keys:** GitHub logs in to AWS with a role through OIDC. The role trusts only this repository's `main` branch.
 - **Secrets:** only `AWS_ROLE_ARN`, `SSH_PRIVATE_KEY` and `KODEKEY_API_KEY`, kept in GitHub and never in code.
 - **Containers:** both run as non-root.
+- **Photos leave our servers:** each upload is sent once to KodeKey for the skin check. Use sample or non-identifying photos only. If the key is missing or the call fails, the check is skipped and nothing is sent.
 - **Public bucket:** it holds only public sample photos from a public dataset. Never put anything private in it.
 - **Plain HTTP inside:** CloudFront talks HTTP to the frontend, so use sample photos only in demos.
 
@@ -260,13 +268,16 @@ The run summary ends with the app's CloudFront address. If a run is cancelled, c
 
 1. Run Apply (or open the already deployed CloudFront address).
 2. Open the website and go to the upload page.
-3. Press **Download samples**, unzip the folder and upload the photos one by one. Compare each result with the file name.
-4. Say clearly that this is a student demo and not a medical tool.
-5. Run Destroy afterwards to stop the cost.
+3. Press **Download samples**, unzip the folder and upload the lesion photos one by one. Compare each result with the file name.
+4. Upload the `Not skin` photos to show that the website refuses photos that are not skin.
+5. Say clearly that this is a student demo and not a medical tool.
+6. Run Destroy afterwards to stop the cost.
 
 ## Known limitations
 
 - The prediction is a demo and was not clinically validated.
+- The skin check is a model too. It can wrongly accept a photo of a face or hand, or wrongly refuse a blurry skin photo.
+- If KodeKey is unreachable or out of tokens, uploads go through without the check.
 - CloudFront to the frontend uses plain HTTP.
 - CI only lints. The backend tests exist and use a fake model, but CI does not run them yet.
 - CD does not wait for CI to pass.
