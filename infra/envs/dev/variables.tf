@@ -3,3 +3,9 @@ variable "key_name" {
   type        = string
   default     = "depi-tasks"
 }
+
+variable "alert_email" {
+  description = "Email that receives health alerts. Empty means no email."
+  type        = string
+  default     = ""
+}

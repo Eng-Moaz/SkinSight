@@ -9,7 +9,7 @@ Users -> S3 bucket (sample photos, "Download samples" button)
 
 ```
 envs/dev/    main.tf connects the modules, backend.tf stores the state in S3
-modules/     vpc, subnet, nat, security, ec2, cloudfront
+modules/     vpc, subnet, nat, security, ec2, cloudfront, monitoring
 ansible/     playbook.yml installs Docker and runs both containers
 ```
 
@@ -49,3 +49,11 @@ The link in `frontend/src/config.js` must match the bucket name.
 The servers, NAT gateway and public IPs cost money while they exist. The sample bucket holds about 0.2 MB and costs almost nothing.
 To stop: set `AUTO_DEPLOY` to `false`, then run Destroy.
 Otherwise the next push creates everything again.
+
+## Monitoring
+
+The monitoring module creates a Route 53 health check that calls `https://<CloudFront address>/api/health` every 30 seconds, a CloudWatch alarm on its result and an SNS topic.
+When the app stops answering (three failed checks) the alarm sends an email, and sends another when it recovers.
+Set the repository variable `ALERT_EMAIL` to receive the emails. AWS sends one confirmation email after the first Apply and the link must be clicked.
+The role also needs Route 53 health check, CloudWatch alarm and SNS permissions.
+Cost: about $0.50 per month for the health check and $0.10 for the alarm, and both are deleted by Destroy.

@@ -94,3 +94,10 @@ module "cloudfront" {
   source        = "../../modules/cloudfront"
   origin_domain = aws_eip.frontend.public_dns
 }
+
+# Alarm + email when the app's health check stops answering
+module "monitoring" {
+  source      = "../../modules/monitoring"
+  domain_name = module.cloudfront.domain_name
+  alert_email = var.alert_email
+}

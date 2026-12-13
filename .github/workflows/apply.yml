@@ -11,6 +11,8 @@ permissions:
 jobs:
   apply:
     runs-on: ubuntu-latest
+    env:
+      TF_VAR_alert_email: ${{ vars.ALERT_EMAIL }} # who gets the health alerts (repository variable, optional)
     concurrency: infrastructure # never run two Apply/Destroy at once
     steps:
       - uses: actions/checkout@v5
