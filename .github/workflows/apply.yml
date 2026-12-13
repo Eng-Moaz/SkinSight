@@ -71,4 +71,6 @@ jobs:
 
       - name: Show the app address
         working-directory: infra/envs/dev
-        run: echo "App is live at $(terraform output -raw app_url)" >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          echo "App is live at $(terraform output -raw app_url)" >> "$GITHUB_STEP_SUMMARY"
+          echo "Dashboard: $(terraform output -raw dashboard_url)" >> "$GITHUB_STEP_SUMMARY"

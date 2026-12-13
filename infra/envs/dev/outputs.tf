@@ -26,3 +26,8 @@ output "ansible_inventory" {
     backend_private_ip=${module.backend.private_ip}
   INVENTORY
 }
+
+# CloudWatch dashboard with health, traffic, errors and CPU
+output "dashboard_url" {
+  value = module.monitoring.dashboard_url
+}

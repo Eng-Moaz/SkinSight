@@ -45,3 +45,88 @@ resource "aws_cloudwatch_metric_alarm" "unhealthy" {
   alarm_actions = [aws_sns_topic.alerts.arn]
   ok_actions    = [aws_sns_topic.alerts.arn]
 }
+
+data "aws_region" "current" {}
+
+# One page with the app's vital signs. Widgets are laid out on a 24-column grid.
+# CloudFront and Route 53 metrics are always stored in us-east-1, which is also our region.
+resource "aws_cloudwatch_dashboard" "app" {
+  dashboard_name = "skinsight"
+
+  dashboard_body = jsonencode({
+    widgets = [
+      {
+        type = "alarm", x = 0, y = 0, width = 6, height = 4
+        properties = {
+          title  = "Alarm"
+          alarms = [aws_cloudwatch_metric_alarm.unhealthy.arn]
+        }
+      },
+      {
+        type = "metric", x = 6, y = 0, width = 18, height = 4
+        properties = {
+          title   = "Health check (1 = healthy, 0 = failing)"
+          region  = data.aws_region.current.region
+          view    = "timeSeries"
+          stat    = "Minimum"
+          period  = 60
+          metrics = [["AWS/Route53", "HealthCheckStatus", "HealthCheckId", aws_route53_health_check.app.id]]
+          yAxis   = { left = { min = 0, max = 1 } }
+        }
+      },
+      {
+        type = "metric", x = 0, y = 4, width = 12, height = 6
+        properties = {
+          title   = "Website requests (CloudFront)"
+          region  = data.aws_region.current.region
+          view    = "timeSeries"
+          stat    = "Sum"
+          period  = 300
+          metrics = [["AWS/CloudFront", "Requests", "DistributionId", var.cloudfront_distribution_id, "Region", "Global"]]
+        }
+      },
+      {
+        type = "metric", x = 12, y = 4, width = 12, height = 6
+        properties = {
+          title  = "Error rate % (CloudFront)"
+          region = data.aws_region.current.region
+          view   = "timeSeries"
+          stat   = "Average"
+          period = 300
+          metrics = [
+            ["AWS/CloudFront", "4xxErrorRate", "DistributionId", var.cloudfront_distribution_id, "Region", "Global", { label = "4xx (bad requests)" }],
+            ["AWS/CloudFront", "5xxErrorRate", "DistributionId", var.cloudfront_distribution_id, "Region", "Global", { label = "5xx (server errors)" }]
+          ]
+        }
+      },
+      {
+        type = "metric", x = 0, y = 10, width = 12, height = 6
+        properties = {
+          title  = "CPU % (servers)"
+          region = data.aws_region.current.region
+          view   = "timeSeries"
+          stat   = "Average"
+          period = 300
+          metrics = [
+            ["AWS/EC2", "CPUUtilization", "InstanceId", var.frontend_instance_id, { label = "Frontend" }],
+            ["AWS/EC2", "CPUUtilization", "InstanceId", var.backend_instance_id, { label = "Backend" }]
+          ]
+        }
+      },
+      {
+        type = "metric", x = 12, y = 10, width = 12, height = 6
+        properties = {
+          title  = "Server status checks failed (0 = fine)"
+          region = data.aws_region.current.region
+          view   = "timeSeries"
+          stat   = "Maximum"
+          period = 60
+          metrics = [
+            ["AWS/EC2", "StatusCheckFailed", "InstanceId", var.frontend_instance_id, { label = "Frontend" }],
+            ["AWS/EC2", "StatusCheckFailed", "InstanceId", var.backend_instance_id, { label = "Backend" }]
+          ]
+        }
+      }
+    ]
+  })
+}

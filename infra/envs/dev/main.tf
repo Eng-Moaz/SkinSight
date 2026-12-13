@@ -100,4 +100,8 @@ module "monitoring" {
   source      = "../../modules/monitoring"
   domain_name = module.cloudfront.domain_name
   alert_email = var.alert_email
+
+  cloudfront_distribution_id = module.cloudfront.id
+  frontend_instance_id       = module.frontend.id
+  backend_instance_id        = module.backend.id
 }

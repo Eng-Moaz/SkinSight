@@ -8,3 +8,15 @@ variable "alert_email" {
   type        = string
   default     = ""
 }
+
+variable "cloudfront_distribution_id" {
+  type = string
+}
+
+variable "frontend_instance_id" {
+  type = string
+}
+
+variable "backend_instance_id" {
+  type = string
+}

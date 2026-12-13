@@ -209,7 +209,7 @@ flowchart TD
 - **Public subnet:** has a route to the internet gateway. It holds the frontend and the NAT gateway.
 - **Private subnet:** the internet cannot start a connection to it. The backend reaches the internet only through the NAT gateway, to pull its image.
 - **Ansible access:** the GitHub runner connects by SSH to the frontend, which acts as the jump host to reach the backend. Terraform writes both IPs into the inventory.
-- **Monitoring:** a Route 53 health check calls `/api/health` through CloudFront every 30 seconds, which tests the frontend and the backend together. A CloudWatch alarm sends an email through SNS when it fails and again when it recovers. It is created and deleted with the rest of the infrastructure.
+- **Monitoring:** a Route 53 health check calls `/api/health` through CloudFront every 30 seconds, which tests the frontend and the backend together. A CloudWatch alarm sends an email through SNS when it fails and again when it recovers. A CloudWatch dashboard named `skinsight` shows the health check, website requests, error rates and server CPU on one page. Its link is printed at the end of Apply. All of it is created and deleted with the rest of the infrastructure.
 - **Cost:** while running, about $0.09 per hour. The NAT gateway is the largest part. Run Destroy when you are not demoing.
 
 ## Security
@@ -264,7 +264,7 @@ The run summary ends with the app's CloudFront address. If a run is cancelled, c
 - Repository secrets: `AWS_ROLE_ARN`, `SSH_PRIVATE_KEY` and `KODEKEY_API_KEY` (optional, enables the skin check).
 - Repository variable: `AUTO_DEPLOY` set to `true` to deploy after every push, or `false` to deploy manually.
 - Repository variable `ALERT_EMAIL` (optional): the address for health alerts. AWS sends one confirmation email after the first Apply, and the link in it must be clicked.
-- The AWS role needs permissions for EC2, VPC, CloudFront, CloudWatch alarms, Route 53 health checks, SNS and the state bucket. The sample bucket is created by hand, so the role needs no S3 access to it.
+- The AWS role needs permissions for EC2, VPC, CloudFront, CloudWatch alarms and dashboards, Route 53 health checks, SNS and the state bucket. The sample bucket is created by hand, so the role needs no S3 access to it.
 
 ## Demo guide
 

@@ -52,8 +52,8 @@ Otherwise the next push creates everything again.
 
 ## Monitoring
 
-The monitoring module creates a Route 53 health check that calls `https://<CloudFront address>/api/health` every 30 seconds, a CloudWatch alarm on its result and an SNS topic.
+The monitoring module creates a Route 53 health check that calls `https://<CloudFront address>/api/health` every 30 seconds, a CloudWatch alarm on its result, an SNS topic and a CloudWatch dashboard (health, website requests, error rates, server CPU and status checks). Memory is not shown because it needs an extra agent on the servers.
 When the app stops answering (three failed checks) the alarm sends an email, and sends another when it recovers.
 Set the repository variable `ALERT_EMAIL` to receive the emails. AWS sends one confirmation email after the first Apply and the link must be clicked.
 The role also needs Route 53 health check, CloudWatch alarm and SNS permissions.
-Cost: about $0.50 per month for the health check and $0.10 for the alarm, and both are deleted by Destroy.
+Cost: about $0.50 per month for the health check and $0.10 for the alarm. The dashboard is free (the first three are). All are deleted by Destroy.
