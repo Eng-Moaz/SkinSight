@@ -53,6 +53,7 @@ jobs:
         working-directory: infra/ansible
         env:
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          KODEKEY_API_KEY: ${{ secrets.KODEKEY_API_KEY }}
         run: |
           # load the private key into an SSH agent so Ansible can log in to both servers
           eval "$(ssh-agent -s)"

@@ -78,3 +78,16 @@ def test_real_mode_without_model_file_fails_clearly(monkeypatch):
     with pytest.raises(RuntimeError, match="Model file not found"):
         with TestClient(main.app):
             pass
+
+
+def test_not_skin_is_rejected(client):
+    main.state["skin_check"] = lambda image: False
+    r = client.post("/predict", files={"file": ("a.jpg", image_bytes(), "image/jpeg")})
+    assert r.status_code == 422
+    assert "skin" in r.json()["detail"]
+
+
+def test_skin_passes_the_check(client):
+    main.state["skin_check"] = lambda image: True
+    r = client.post("/predict", files={"file": ("a.jpg", image_bytes(), "image/jpeg")})
+    assert r.status_code == 200

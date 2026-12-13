@@ -33,6 +33,9 @@
         restart_policy: unless-stopped
         # host port 8000 -> container port 8000
         published_ports: ["8000:8000"]
+        # the key that lets the backend check that an upload is a skin photo (empty = no check)
+        env:
+          KODEKEY_API_KEY: "{{ lookup('env', 'KODEKEY_API_KEY') }}"
 
     - name: Wait until the backend is healthy
       ansible.builtin.uri:

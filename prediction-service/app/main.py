@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from PIL import Image, UnidentifiedImageError
 
 from app.schemas import PredictionResponse
+from app.skin_check import build_skin_check
 
 log = logging.getLogger("uvicorn.error")
 
@@ -16,6 +17,11 @@ MAX_BYTES = 10 * 1024 * 1024  # 10 MB
 ALLOWED_TYPES = {"image/jpeg", "image/png", "image/webp"}
 MODEL_PATH = os.getenv("MODEL_PATH", "model/skin_lesion_ensemble.onnx")
 USE_FAKE_MODEL = os.getenv("USE_FAKE_MODEL", "false").lower() == "true"
+
+NOT_SKIN_MESSAGE = (
+    "This does not look like a photo of skin. "
+    "Please upload a close-up photo of the skin spot."
+)
 
 state = {}
 
@@ -38,6 +44,7 @@ async def lifespan(app: FastAPI):
 
         bundle = load_ensemble(MODEL_PATH)
         state["predict"] = lambda image: predict(image, bundle)
+    state["skin_check"] = build_skin_check()
     yield
     state.clear()
 
@@ -77,5 +84,9 @@ async def predict_endpoint(file: UploadFile = File(...)):
         image.load()  # forces decoding, catches corrupt files
     except (UnidentifiedImageError, OSError):
         raise not_image
+
+    skin_check = state.get("skin_check")
+    if skin_check and not await run_in_threadpool(skin_check, image):
+        raise HTTPException(422, NOT_SKIN_MESSAGE)
 
     return await run_in_threadpool(state["predict"], image)

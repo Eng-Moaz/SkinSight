@@ -84,6 +84,9 @@ The tests use the fake model, so they do not need the `.onnx` file.
 |---|---|---|
 | `USE_FAKE_MODEL` | `false` | `true` returns fake results |
 | `MODEL_PATH` | `model/skin_lesion_ensemble.onnx` | Where the model file is |
+| `KODEKEY_API_KEY` | empty | Key for the skin check. Empty means uploads are not checked |
+| `KODEKEY_BASE_URL` | `https://api.ai.kodekloud.com/v1` | OpenAI-compatible endpoint used for the check |
+| `SKIN_CHECK_MODEL` | `google/gemini-3.1-flash-lite` | Model that answers "is this skin?" |
 | `CORS_ORIGINS` | `http://localhost:5173` | Websites allowed to call the service (comma separated) |
 
 ## Files

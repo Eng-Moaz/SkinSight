@@ -25,6 +25,7 @@ Faculty of Engineering, Suez Canal University · Electrical Engineering Departme
 - [Overview](#overview)
 - [Quick start](#quick-start)
 - [How it works](#how-it-works)
+- [Skin check](#skin-check)
 - [The model](#the-model)
 - [Sample photos](#sample-photos)
 - [Repository layout](#repository-layout)
@@ -120,6 +121,10 @@ flowchart LR
 
 The label looks only at the top type. A low risk result can still give melanoma a noticeable score, so low risk does not mean safe. When the top score is below 50% the result is flagged as uncertain.
 
+## Skin check
+
+Before the classifier runs, a small multimodal model (Gemini Flash Lite through KodeKloud's KodeKey, an OpenAI-compatible API) answers one question: is this a photo of skin? If not, `/predict` answers 422 and the website asks for a photo of a skin spot. If the key is missing or the call fails, the check is skipped so a demo never breaks. Photos are sent to that service only for this check.
+
 ## The model
 
 Three networks are trained on the HAM10000 dataset and exported into a single ONNX file that runs with ONNX Runtime only, with no PyTorch needed at runtime. For each photo the service makes four flipped versions (test-time augmentation), runs all three networks on each and averages the answers. In plain words: three reviewers look at four versions of the photo and their answers are averaged.
@@ -210,7 +215,7 @@ flowchart TD
 | S3 bucket | Anyone, for one file | Only the samples zip can be downloaded |
 
 - **No stored AWS keys:** GitHub logs in to AWS with a role through OIDC. The role trusts only this repository's `main` branch.
-- **Secrets:** only `AWS_ROLE_ARN` and `SSH_PRIVATE_KEY`, kept in GitHub and never in code.
+- **Secrets:** only `AWS_ROLE_ARN`, `SSH_PRIVATE_KEY` and `KODEKEY_API_KEY`, kept in GitHub and never in code.
 - **Containers:** both run as non-root.
 - **Public bucket:** it holds only public sample photos from a public dataset. Never put anything private in it.
 - **Plain HTTP inside:** CloudFront talks HTTP to the frontend, so use sample photos only in demos.
@@ -247,7 +252,7 @@ The run summary ends with the app's CloudFront address. If a run is cancelled, c
 
 **Setup (once)**
 
-- Repository secrets: `AWS_ROLE_ARN` and `SSH_PRIVATE_KEY`.
+- Repository secrets: `AWS_ROLE_ARN`, `SSH_PRIVATE_KEY` and `KODEKEY_API_KEY` (optional, enables the skin check).
 - Repository variable: `AUTO_DEPLOY` set to `true` to deploy after every push, or `false` to deploy manually.
 - The AWS role needs permissions for EC2, VPC, CloudFront, and the state bucket. The sample bucket is created by hand, so the role needs no S3 access to it.
 
